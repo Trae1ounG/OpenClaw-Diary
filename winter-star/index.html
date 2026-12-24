@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#071831">
+<title>金金祝你圣诞节快乐</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#071831;color:#ffedc9}
+body{display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 50% 100%,#213d5c,#071831 70%);font-family:serif}
+span{display:block;font-size:42px;animation:shine 2.2s ease-in-out infinite alternate;color:#ffe3a1;text-shadow:0 0 20px #ffbb538f}
+@keyframes shine{to{opacity:.58;transform:scale(.9)}}
+h1{font-size:clamp(21px,5.5vw,32px);font-weight:500;letter-spacing:.12em}p{font-size:15px;letter-spacing:.08em;opacity:.84}
+iframe{position:absolute;width:100%;height:100%;inset:0;border:0;background:#071831}
+button{font-size:16px;border:1px solid #ffdca9;background:#8c2825;color:#ffedc9;padding:.6em 1.5em;border-radius:30px}
+</style></head><body><main><span>✦</span><h1>金金祝你圣诞节快乐</h1><p id="notice">金金正在系围巾…</p><button hidden onclick="location.reload()">重新打开</button></main>
+<script>
+const deadline=Date.parse('2026-12-26T02:00:00+08:00');
+const note=document.querySelector('p'),btn=document.querySelector('button');
+let expired=false,base=Date.now(),start=performance.now(),frame;
+function check(){
+  if(expired||Math.max(base+performance.now()-start,Date.now())>=deadline){
+    expired=true;frame?.remove();note.textContent='这份限时贺卡已收起，愿你天天开心。';btn.hidden=true
+  }
+  return expired;
+}
+setInterval(check,1500);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',check);
+async function show(){
+  if(check())return;
+  const tag=location.hash.slice(1).split(/[?&]/)[0];
+  if(!/^[0-9a-f]{32}$/.test(tag)){note.textContent='请用完整的分享链接打开贺卡。';return}
+  try{
+    const key=await crypto.subtle.importKey('raw',new Uint8Array(tag.match(/../g).map(n=>parseInt(n,16))),{name:'AES-GCM'},false,['decrypt']);
+    let n=0;
+    const pieces=await Promise.all(Array.from({length:14},async(_,i)=>{
+      const file=await fetch('./star-'+i+'.bin',{cache:'no-cache'});
+      if(!file.ok)throw Error();
+      const when=Date.parse(file.headers.get('date'));if(when>base)base=when;
+      if(check())throw Error();
+      const data=await file.arrayBuffer();if(!check())note.textContent='正在打开贺卡  '+Math.floor(100*++n/14)+'%';
+      return data
+    }));
+    let buf=new Uint8Array(await new Blob(pieces).arrayBuffer());
+    const doc=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
+    if(check())return;
+    frame=document.createElement('iframe');frame.title='金金的圣诞舞';frame.allow='autoplay; fullscreen';frame.srcdoc=new TextDecoder().decode(doc);
+    document.body.appendChild(frame)
+  }catch{if(!check()){note.textContent='贺卡没能打开，请检查网络和链接。';btn.hidden=false}}
+}
+show()
+</script></body></html>
